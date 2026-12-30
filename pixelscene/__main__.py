@@ -1,6 +1,7 @@
 """Command-line entry point. Scene recipes are trusted local Python code."""
 
 import argparse
+import json
 import runpy
 from pathlib import Path
 
@@ -26,9 +27,26 @@ def main():
     draw.add_argument("geometry", type=Path)
     draw.add_argument("lighting", type=Path)
     draw.add_argument("-s", "--style", choices=STYLES, default="ink")
+    compare = commands.add_parser(
+        "compare", help="Measure part removal, transparency and cast shadows"
+    )
+    compare.add_argument("recipe", type=Path)
+    compare.add_argument("preset", type=Path)
+    compare.add_argument("--omit", action="append", required=True, metavar="PART")
+    compare.add_argument(
+        "--receiver",
+        action="append",
+        default=[],
+        metavar="PART",
+        help="Limit sunlight counts to these retained parts",
+    )
+    compare.add_argument(
+        "--min-cosine", type=float, default=0.1, help="Count only cosine > threshold (default 0.1)"
+    )
+    compare.add_argument("-s", "--style", choices=STYLES, default="ink")
     stack = commands.add_parser("compose", help="Stack saved visible PNGs using their manifest")
     stack.add_argument("folder", type=Path)
-    for cmd in (geo, light, draw, stack):
+    for cmd in (geo, light, draw, stack, compare):
         cmd.add_argument("-o", "--out", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -45,6 +63,21 @@ def main():
                 save_maps(read(args.out), args.maps)
         elif args.command == "render":
             render(args.geometry, args.lighting, args.out, args.style)
+        elif args.command == "compare":
+            from .compare import run
+
+            scene = runpy.run_path(str(args.recipe))["build"]()
+            report = run(
+                scene,
+                args.preset,
+                args.out,
+                args.omit,
+                args.style,
+                receivers=args.receiver,
+                min_cosine=args.min_cosine,
+            )
+            print(json.dumps(report))
+            return
         else:
             args.out.parent.mkdir(exist_ok=True, parents=True)
             compose(args.folder).save(args.out)

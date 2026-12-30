@@ -1,6 +1,7 @@
 """Surface-space patterns and pixel finishes. Consumes a saved light solution."""
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
@@ -124,6 +125,21 @@ def paint(geo, meta, lighting, style, prefix, rect):
     return rgba
 
 
+def provenance(meta, lighting, light_path, style, frame):
+    """Record portable inputs, not machine-specific paths or timestamps."""
+    rig = json.loads(str(lighting["rig"]))
+    canonical = json.dumps(rig, sort_keys=True, separators=(",", ":")).encode()
+    return {
+        "style": style,
+        "camera": meta["camera"],
+        "omitted": meta["omitted"],
+        "geometry_sha256": str(lighting["geometry"]),
+        "lighting_sha256": digest(light_path),
+        "rig_sha256": sha256(canonical).hexdigest(),
+        "rgba_sha256": sha256(frame.tobytes()).hexdigest(),
+    }
+
+
 def render(geometry, light, out, style="ink"):
     lighting = read(light)
     if str(lighting["geometry"]) != digest(geometry):
@@ -137,7 +153,8 @@ def render(geometry, light, out, style="ink"):
             frame = rgba
         else:
             pieces[meta["parts"][i]["id"]] = rgba
-    manifest = export(out, geo, meta, frame, pieces)
+    info = provenance(meta, lighting, light, style, frame)
+    manifest = export(out, geo, meta, frame, pieces, provenance=info)
     save_maps(lighting, Path(out) / "maps")
     return manifest
 

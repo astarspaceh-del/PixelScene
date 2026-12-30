@@ -42,12 +42,40 @@ python -m pixelscene compose build/pier -o build/rebuilt.png
 这套 [160×104 露台](../examples/terrace.py) 从文字需求按仓库 Skill 搭建，包含两盆植物、墙、窗和地面。以下命令保留原画与移树版本。比较两版的 `maps/local.png`，查看窗光是否照到原来被树挡住的地砖。
 
 ```sh
-python -m pixelscene project examples/terrace.py -o build/t.npz
-python -m pixelscene light build/t.npz examples/terrace.json -o build/t-light.npz
-python -m pixelscene render build/t.npz build/t-light.npz -o build/terrace
-python -m pixelscene project examples/terrace.py --omit lemon -o build/open.npz
-python -m pixelscene light build/open.npz examples/terrace.json -o build/open-light.npz
-python -m pixelscene render build/open.npz build/open-light.npz -o build/terrace-clear
+python -m pixelscene compare examples/terrace.py examples/terrace.json --omit lemon -o build/terrace
+python -m pixelscene compare examples/harbor.py examples/day.json --omit cart -o build/harbor
+python -m pixelscene compare examples/mill.py examples/mill.json --omit sails -s light -o build/mill
+```
+
+`compare` 只执行一次配方，依次为两种布局计算投影、光照和像素画。可重复指定 `--omit` 一次移除多个部件。每种组合使用不同的输出目录。打开 `before/frame.png`、`after/frame.png` 和 `changes.png` 对照 `report.json`。
+
+| 读数 | 统计位置 |
+| --- | --- |
+| `removed_pixels` | 被移除件原来的可见像素总数 |
+| `revealed_pixels`、`transparent_pixels` | 上述区域中分别露出保留件和透明背景的像素。两数之和等于移除量，`revealed` 逐件列出补回量 |
+| `common_pixels`、`common_by_part` | 两次都命中同一表面的位置，总计及逐件计数 |
+| `direct.eligible` | 共同表面中属于 `receivers` 且朝光余弦严格大于 `cosine_gt` 的位置 |
+| `direct.increased`、`direct.increased_and_repainted` | 其中主光可见度升高的位置，以及同时改变了最终颜色的位置 |
+| `direct.zero_to_one` | 其中从全遮光变成完全通光的位置 |
+
+默认检查所有保留件，阈值 0.1。给露台命令追加 `--receiver terrace`，此时只统计露台部件，直射增加从 1,148 变成 646。这个部件包含地砖、底座和栏杆，646 个像素里有 644 个是地砖，2 个是栏杆。可重复指定接收件。给磨坊命令追加 `--min-cosine 0` 可计入掠射表面，直射增加从 3,415 变成 3,534。调整这两个选项不会改变补全量。局部灯与环境遮蔽不计入直射。
+
+非末位部件移除后，全局面编号会改变。程序先按部件 ID 核对原点、三角面坐标、件内顺序与材质，再把新编号映回原编号，要求命中深度相同。相机、灯光预设、画法或保留几何不一致时停止比较。补回量、透明量或受光变化为零都可能合理，是否符合设计由具体场景的测试判断。
+
+要在现有 v0.2 导出上改统计范围，无需重渲染。在仓库根目录运行下列 Python 代码。
+
+```python
+from pathlib import Path
+from pixelscene.compare import compare
+
+def inputs(folder):
+    root = Path("build/terrace") / folder
+    return root / "geo.npz", root / "light.npz", root
+
+report, removed_mask, brighter_mask = compare(
+    inputs("before"), inputs("after"), receivers=["terrace"]
+)
+print(report["direct"])
 ```
 
 ## 空间和组合
@@ -77,6 +105,16 @@ X 向右，Y 远离镜头，Z 向上。相机正交，俯角用度数。屏幕�
 几何文件内含材质，因此改配方中的色值也会改变缓存。渲染会验证光照文件记录的几何 SHA-256。它不检查后来改动的源配方或灯光 JSON。改源文件后按表更新。不同组合请使用各自的输出目录，同名结果会被覆盖。
 
 `sun` 指向太阳。环境色、直射色和局部灯色均为三通道系数。每个局部灯引用所属部件及局部偏移，设正半径和非负强度。出光点宜放在不透明灯罩外。方向光使用覆盖场景的双倍采样密度深度图，结合四个邻近测试。局部灯检查到表面的线段是否穿过三角形。环境遮蔽根据可见邻点近似，视角变动时接触影可能改变。这是一套可控的美术光照。
+
+## 追溯一次导出
+
+`manifest.json` 的 `render` 保存 `style`、`camera` 和 `omitted`。其余字段都是 SHA-256 十六进制摘要。
+
+- `geometry_sha256` 和 `lighting_sha256` 分别对应传给 `render` 的两个 NPZ 文件的原始字节。
+- `rig_sha256` 对应光照缓存内的预设。用 Python 解析 JSON 后按 `json.dumps(rig, sort_keys=True, separators=(",", ":")).encode()` 计算输入，空格或键顺序不影响结果。
+- `rgba_sha256` 对应 `frame.png` 解码后的逐行 RGBA 字节。改 PNG 压缩级别不会改变这个摘要。
+
+摘要用于核对输入，复跑仍需保留配方和灯光 JSON。旧清单仍支持 `compose`。要将首版结果用于新版比较，可从原来的几何与光照 NPZ 重新 `render` 到新目录，生成带摘要的清单。
 
 ## 输出约定
 

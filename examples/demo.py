@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from pixelscene.compare import compare
 from pixelscene.layers import compose
 from pixelscene.light import digest, illuminate
 from pixelscene.project import project, read
@@ -36,9 +37,8 @@ def delta(a, b):
 
 def prove(out, manifest):
     names = [p["id"] for p in manifest["parts"]]
-    g, clean = read(out / "geo.npz"), read(out / "clear.npz")
+    g = read(out / "geo.npz")
     day, dusk = read(out / "day.npz"), read(out / "dusk.npz")
-    clear = read(out / "clear-day.npz")
     frame = png(out / "ink/frame.png")
     width, height = manifest["size"]
     check(frame.shape == (height, width, 4) and np.all(frame[..., 3] == 255), "Incomplete frame")
@@ -46,32 +46,23 @@ def prove(out, manifest):
         str(day["geometry"]) == str(dusk["geometry"]) == digest(out / "geo.npz"), "Mixed geometry"
     )
     check(np.array_equal(day["ao"], dusk["ao"]), "Light preset changed contact geometry")
-    cart = png(out / "ink/layers/cart.png")[..., 3] > 0
-    # The cart is last in this recipe, so all surviving triangle indices are stable.
-    check(
-        names[-1] == "cart" and np.array_equal(clean["tri"], g["tri"][: len(clean["tri"])]),
-        "Non-cart geometry changed",
+    removal, cart, released = compare(
+        (out / "geo.npz", out / "day.npz", out / "ink"),
+        (out / "clear.npz", out / "clear-day.npz", out / "clear"),
+        receivers=("quay", "steps"),
     )
-    check(np.array_equal(clean["face"][~cart], g["face"][~cart]), "Unrelated surface changed")
-    check(np.all(clean["face"][cart] >= 0), "Unfilled cart silhouette")
-    revealed = {}
-    for i, name in enumerate(names[:-1]):
-        mask = (clean["owner"][clean["face"]] == i) & cart
-        if mask.any():
-            revealed[name] = count(mask)
-            check(
-                np.all(png(out / "clear/layers" / (name + ".png"))[..., 3][mask] == 255),
-                "Missing layer",
-            )
-    # Equal face and hit depth exclude newly exposed pixels from the shadow test.
-    same = (~cart) & (g["face"] == clean["face"]) & (g["depth"] == clean["depth"])
-    sunlit = (day["cosine"] > 0.1) & (day["visibility"] < clear["visibility"])
-    receiver = np.isin(g["owner"][g["face"]], [names.index("quay"), names.index("steps")])
-    released = same & sunlit & receiver
-    redrawn = np.any(frame != png(out / "clear/frame.png"), axis=2)
-    check(released.any() and (redrawn & released).any(), "No measurable cast shadow change")
-    check(sum(revealed.values()) == count(cart) > 0, "Cart coverage mismatch")
+    # These expectations belong to the harbour, not to transparent scenes in general.
+    direct = removal["direct"]
+    revealed = removal["revealed"]
+    check(
+        removal["removed"] == ["cart"] and removal["transparent_pixels"] == 0,
+        "Expected the quay and stairs under the cart",
+    )
     check("steps" in revealed and "quay" in revealed, "Cart must overlap both surfaces")
+    check(direct["increased_and_repainted"] > 0, "No measurable cast shadow change")
+    for name in revealed:
+        layer = png(out / "clear/layers" / (name + ".png"))
+        check(count(cart & (layer[..., 3] > 0)) == revealed[name], "Missing layer")
     diffs = {style: delta(frame, png(out / style / "frame.png")) for style in STYLES[1:]}
     check(all(diffs.values()), "Indistinguishable styles")
     switched = delta(frame, png(out / "dusk/frame.png"))
@@ -104,7 +95,8 @@ def prove(out, manifest):
         "cart_pixels": count(cart),
         "revealed": revealed,
         "shadow_released": count(released),
-        "shadow_repainted": count(redrawn & released),
+        "shadow_repainted": direct["increased_and_repainted"],
+        "removal": removal,
         "lit_steps": count(lit_steps),
         "style_difference": diffs,
         "dusk_difference": switched,
@@ -183,7 +175,9 @@ def run(out):
     check(before == digest(geo), "Lighting modified geometry")
     signature = digest(day)
     for style in STYLES:
-        manifest = render(geo, day, out / style, style)
+        current = render(geo, day, out / style, style)
+        if style == "ink":
+            manifest = current
         check(signature == digest(day), "Style modified lighting")
     render(geo, out / "dusk.npz", out / "dusk", "ink")
     project(scene, out / "clear.npz", omit=["cart"])

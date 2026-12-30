@@ -1,4 +1,4 @@
 interface:
   display_name: "PixelScene"
-  short_description: "从文字搭建可编辑的像素场景，逐件拆分并独立调整光照与风格"
-  default_prompt: "用 $pixelscene 搭建一处可拆分的像素街角，比较白天与黄昏并验证移走前景后的投影。"
+  short_description: "搭建可编辑的像素场景，独立换光与绘制，检查拆件补全和投影"
+  default_prompt: "用 $pixelscene 搭建一处像素街角，移走前景推车，核对补回的地面和投影变化。"

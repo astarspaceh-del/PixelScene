@@ -13,6 +13,46 @@
   },
   "shadow_released": 647,
   "shadow_repainted": 647,
+  "removal": {
+    "removed": [
+      "cart"
+    ],
+    "removed_pixels": 2326,
+    "revealed": {
+      "quay": 1619,
+      "steps": 707
+    },
+    "revealed_pixels": 2326,
+    "transparent_pixels": 0,
+    "common_pixels": 89834,
+    "common_by_part": {
+      "tide": 33681,
+      "quay": 16959,
+      "steps": 7744,
+      "office": 10508,
+      "sign": 982,
+      "roost": 144,
+      "buoy": 1003,
+      "mailbox": 1111,
+      "lookout": 152,
+      "counter": 5139,
+      "porch": 9466,
+      "dahlias": 1014,
+      "poppies": 979,
+      "beacon": 952
+    },
+    "direct": {
+      "receivers": [
+        "quay",
+        "steps"
+      ],
+      "cosine_gt": 0.1,
+      "eligible": 24561,
+      "increased": 647,
+      "increased_and_repainted": 647,
+      "zero_to_one": 598
+    }
+  },
   "lit_steps": 410,
   "style_difference": {
     "cluster": 92160,

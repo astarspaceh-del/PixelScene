@@ -1,0 +1,38 @@
+{
+  "harbor": {
+    "before": {
+      "png_count": 36,
+      "pixels": "f4706c3f2d374c64b3106103db8c1dfa99bee6bc2f213f73b57ddf4f98f981e6",
+      "manifest": "f595b778da707155eff7b60a139e845152fecc494c81454dd6f89e887c49cb88"
+    },
+    "after": {
+      "png_count": 34,
+      "pixels": "4818d9f8589a21b0e39d0e2e362c9b54b0d13d896b5021d673b0009c17ade35c",
+      "manifest": "cec8b807f6a120310ddfb98dccee4b97de2c90656ffff746d7b3a105a0da6d8b"
+    }
+  },
+  "terrace": {
+    "before": {
+      "png_count": 16,
+      "pixels": "7a740b845d182cd2e206e8d0d26274ec3dcf32c781a1783ae0bceddda853ff6b",
+      "manifest": "eebb80ea17cea12b3950d3593a30085c38c01690f8736f6c10ec91253ed35617"
+    },
+    "after": {
+      "png_count": 14,
+      "pixels": "918ac471d1b46c9fade923610107cb0dbfca065208993e1e67f52cfeebebb878",
+      "manifest": "fe873a676bc1698078142ad0ebf5b6649628fd1c5fae565ff02913cc1744e58f"
+    }
+  },
+  "mill": {
+    "before": {
+      "png_count": 60,
+      "pixels": "0e77b9ea136f84963c7fec8f4a2d4309315f2b25ac81463ba41f5a466ed03a67",
+      "manifest": "538a5e17420be198576cfd5d170cc185b798a7b918ef076b9ba666d9e9a635f2"
+    },
+    "after": {
+      "png_count": 58,
+      "pixels": "0be5d74cde5cf7d5202f963891299e1d45358101e6306446f3354703a41c8539",
+      "manifest": "494cbbf81a7d2d502392be5bfe54558d9cf733587091f70a412640da948c7e1d"
+    }
+  }
+}

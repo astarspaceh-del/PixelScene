@@ -25,14 +25,14 @@ def compose(out):
     return Image.fromarray(frame)
 
 
-def export(out, geo, meta, rgba, isolated):
+def export(out, geo, meta, rgba, isolated, *, provenance):
     """Keep depth-tested ownership and account for every isolated sprite pixel."""
     out = Path(out)
     for folder in ("layers", "parts"):
         (out / folder).mkdir(parents=True, exist_ok=True)
     w, h = meta["camera"]["size"]
     order = [p["id"] for p in meta["parts"]]  # Only resolves equal depths.
-    manifest = {"size": [w, h], "order": order, "parts": []}
+    manifest = {"size": [w, h], "render": provenance, "order": order, "parts": []}
     face = geo["face"]
     owner = np.where(face >= 0, geo["owner"][face], -1)
     if not np.array_equal(rgba[..., 3] != 0, owner >= 0):
