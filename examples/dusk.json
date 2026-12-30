@@ -1,0 +1,12 @@
+{
+  "sun": [1, -0.32, 0.57],
+  "ambient": [0.21, 0.29, 0.51],
+  "direct": [0.62, 0.35, 0.29],
+  "warm": [1.0, 0.48, 0.14],
+  "lamps": [
+    {"part": "porch", "offset": [-24, -18, 41], "radius": 64, "power": 4},
+    {"part": "porch", "offset": [24, -18, 41], "radius": 64, "power": 3.2},
+    {"part": "beacon", "offset": [10, -4, 64], "radius": 112, "power": 4.6},
+    {"part": "counter", "offset": [0, -15, 23], "radius": 73, "power": 1.6}
+  ]
+}

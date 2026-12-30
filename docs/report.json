@@ -1,0 +1,22 @@
+{
+  "size": [
+    384,
+    240
+  ],
+  "parts": 15,
+  "triangles": 11152,
+  "layer_difference": 0,
+  "cart_pixels": 2326,
+  "revealed": {
+    "quay": 1619,
+    "steps": 707
+  },
+  "shadow_released": 647,
+  "shadow_repainted": 647,
+  "lit_steps": 410,
+  "style_difference": {
+    "cluster": 92160,
+    "light": 76782
+  },
+  "dusk_difference": 91789
+}

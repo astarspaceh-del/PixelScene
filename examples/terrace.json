@@ -1,0 +1,10 @@
+{
+  "sun": [-1, -0.47, 0.65],
+  "ambient": [0.32, 0.43, 0.71],
+  "direct": [0.93, 0.53, 0.31],
+  "warm": [1, 0.48, 0.15],
+  "lamps": [
+    {"part": "window", "offset": [-14, -13, 23], "radius": 73, "power": 2.1},
+    {"part": "window", "offset": [14, -13, 23], "radius": 73, "power": 2.1}
+  ]
+}
