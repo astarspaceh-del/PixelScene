@@ -35,6 +35,10 @@ python -m pixelscene render build/pier.npz build/sun.npz -s ink -o build/pier
 python -m pixelscene compose build/pier -o build/rebuilt.png
 ```
 
+改动灯光时，重新执行 `light` 和 `render`。只想换画法，执行 `render` 就够了。用 `-s ink` 加深轮廓，`-s cluster` 减少颜色，`-s light` 加强冷暖对比。
+
+![海港邮局的三种画法](styles.png)
+
 ## 在另一套场景上试验遮挡
 
 ![露台与柠檬树](terrace.png)　![移开柠檬树](terrace-clear.png)
@@ -123,3 +127,19 @@ X 向右，Y 远离镜头，Z 向上。相机正交，俯角用度数。屏幕�
 - `manifest.json` 记录声明顺序 order、组名 group、世界原点 origin、屏幕目标 target、图内锚点 anchor 与相对文件路径。锚点可在裁图外。像素核算遵循 `complete_pixels = visible_pixels + offscreen_pixels + sum(occluded_by.values())`。occluded_by 记录各处最终胜出的前景，不能据此推断所有部件存在统一前后顺序。要量测移除后实际补回的区域，将移除件原可见遮罩和新画面的每层分别取交集。
 - `maps/` 提供主光可见度 visibility、入射余弦 cosine、环境可见度 ao、局部光 local、合计 RGB 光照 energy。预览把 0…1 映射到 0…255，超出部分截断。光照 NPZ 保存浮点值，可用 `numpy.load(..., allow_pickle=False)` 检查。
 - 只隐藏可见层会留下透明洞。完整件直接覆盖也会丢掉跨件阴影。移除部件用 `project --omit post`，可重复指定，再换新文件运行后两步。
+
+## 示例测试
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+测试会核对三个场景的 218 张图和 6 份部件清单。下表按像素计数，检查所有保留部件，朝光余弦大于 0.1。
+
+| 移除的物件 | 露出后方部件 | 恢复透明 | 两次都可见的同一表面 | 直射光增加 |
+| --- | ---: | ---: | ---: | ---: |
+| 海港邮局的邮车 | 2,326 | 0 | 89,834 | 647 |
+| 露台的柠檬树 | 1,530 | 0 | 11,662 | 1,148 |
+| 金穗磨坊的风帆 | 5,762 | 7,593 | 43,901 | 3,415 |
+
+[海港邮局的完整测试记录](report.json) · [测试代码](../tests/)
