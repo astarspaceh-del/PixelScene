@@ -5,6 +5,10 @@ description: 用 PixelScene 从文字设计或修改正交像素场景，搭建�
 
 # PixelScene
 
+项目灵感来自 [hyhmay/Pixel-Hub](https://github.com/hyhmay/Pixel-Hub)。本 Skill 的示例美术临摹自《人格解体》，仅供研究，禁止商用。
+
+剔除《人格解体》相关内容后，Skill、渲染器和场景脚本可以商用。制作商业素材时，复用通用逻辑，用自有或已获商用授权的设计替换临摹造型、纹理和部件。详见[使用条款](../../../LICENSE.md)。
+
 在含 `pixelscene/` 和 `examples/` 的仓库根目录执行。先读 [场景接口和重算规则](../../../docs/authoring.md)。使用项目解释器，Windows 可直接以 `.venv\Scripts\python.exe` 替代 `python`。只执行已信任的 Python 配方。
 
 ## 从需求到场景

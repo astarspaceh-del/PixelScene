@@ -1,3 +1,4 @@
+# 示例美术临摹自《人格解体》，仅供研究，禁止商用。脚本商用范围见仓库根目录 LICENSE.md。
 """金穗磨坊 / The Golden Sheaf. Static sprite at 1 px per world unit.
 All positions in modelling space, x right, y back, z up.
 Use --omit sails to detach the assembly and keep the fixed bearing.

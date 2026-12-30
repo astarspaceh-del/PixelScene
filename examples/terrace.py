@@ -1,3 +1,4 @@
+# 示例美术临摹自《人格解体》，仅供研究，禁止商用。脚本商用范围见仓库根目录 LICENSE.md。
 """Lemon terrace. Local coordinates keep both planters portable."""
 
 from math import cos, sin, tau

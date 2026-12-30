@@ -1,1 +1,1 @@
-"""Original, editable recipes for PixelScene."""
+"""示例美术临摹自《人格解体》，仅供非商业研究。脚本商用范围见根目录 LICENSE.md。"""
