@@ -61,6 +61,19 @@ class Demo(unittest.TestCase):
             cli("compose", out / "ink", "-o", out / "rebuilt.png")
             with Image.open(out / "rebuilt.png") as a, Image.open(out / "ink/frame.png") as b:
                 np.testing.assert_array_equal(a, b)
-            for name in ("pair", "styles", "parts", "remove"):
+            for name in ("pair", "styles", "parts", "remove", "light-gain"):
                 with Image.open(out / "review" / (name + ".png")) as image:
                     image.verify()
+            # The last panel is the unmarked render, not the diagnostic view.
+            strip = rgba(out / "review/remove.png")
+            self.assertEqual(strip.shape[:2], (226, 892))
+            crop = np.s_[134:224, 104:246]
+            for x, name in ((10, "ink"), (598, "clear")):
+                image = rgba(out / name / "frame.png")[crop]
+                self.assertTrue(np.all(image[..., 3] == 255))
+                np.testing.assert_array_equal(
+                    strip[36:216, x : x + 284], image[..., :3].repeat(2, 0).repeat(2, 1)
+                )
+            gain = rgba(out / "review/light-gain.png")[38:, :, :3]
+            orange = np.all(gain == (255, 180, 70), axis=2)
+            self.assertEqual(int(orange.sum()), 9 * proof["shadow_released"])

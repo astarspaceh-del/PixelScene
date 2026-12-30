@@ -124,6 +124,42 @@ def board(cells, columns, size):
     return pic
 
 
+def cart_review(dest, day, clear, cart, released):
+    """Keep the rendered result and the diagnostic overlay in separate files."""
+    box = (104, 134, 246, 224)
+    y, x = np.indices(cart.shape)
+    hidden = np.array(day)
+    # Show transparent holes on a checkerboard, distinct from cast shadows.
+    checks = np.array([[147, 157, 170, 255], [206, 214, 221, 255]], dtype=np.uint8)
+    hidden[cart] = checks[(x[cart] // 5 + y[cart] // 5) % 2]
+    panels = [
+        ("01    ORIGINAL", day),
+        ("02    LAYER HIDDEN", Image.fromarray(hidden)),
+        ("03    CART REMOVED", clear),
+    ]
+    crops = [
+        (title, image.crop(box).resize((284, 180), Image.Resampling.NEAREST))
+        for title, image in panels
+    ]
+    board(crops, 3, crops[0][1].size).save(dest / "remove.png")
+
+    orange = (255, 180, 70)
+    overlay = np.array(clear.convert("L").convert("RGB")) // 2
+    overlay[released] = orange
+    mask = Image.fromarray(overlay).crop(box).resize((426, 270), Image.Resampling.NEAREST)
+    legend = Image.new("RGB", (mask.width, mask.height + 38), "#101822")
+    legend.paste(mask, (0, 38))
+    pen = ImageDraw.Draw(legend)
+    pen.rectangle((12, 13, 23, 24), fill=orange)
+    pen.text(
+        (33, 9),
+        f"More direct sunlight after removal   /   {count(released)} px",
+        fill="#fff3de",
+        font=ImageFont.load_default(size=15),
+    )
+    legend.save(dest / "light-gain.png")
+
+
 def reviews(out, manifest, cart, released):
     dest = out / "review"
     dest.mkdir(exist_ok=True)
@@ -136,22 +172,8 @@ def reviews(out, manifest, cart, released):
         dest / "styles.png"
     )
     day.resize((day.width * 2, day.height * 2), Image.Resampling.NEAREST).save(dest / "harbor.png")
-    hidden = np.array(day)
-    hidden[cart] = 0
-    clear = Image.open(out / "clear/frame.png")
-    overlay = np.array(clear.convert("L").convert("RGB")) // 2
-    overlay[released] = (255, 180, 70)
-    views = [
-        ("01    ASSEMBLY", day),
-        ("02    HIDE LAYER", Image.fromarray(hidden)),
-        ("03    REPROJECT + RELIGHT", clear),
-        ("04    SHADOW REMOVED", Image.fromarray(overlay)),
-    ]
-    crops = [
-        (label, im.crop((84, 129, 268, 225)).resize((368, 192), Image.Resampling.NEAREST))
-        for label, im in views
-    ]
-    board(crops, 2, (368, 192)).save(dest / "remove.png")
+    with Image.open(out / "clear/frame.png") as clear:
+        cart_review(dest, day, clear, cart, released)
     rows = []
     for p in manifest["parts"]:
         if p["id"] not in {"office", "counter", "steps"}:
