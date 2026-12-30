@@ -22,6 +22,13 @@ class Part:
     group: str
     triangles: list = field(default_factory=list)
     materials: list = field(default_factory=list)
+    decals: list = field(default_factory=list)
+
+    def decal(self, material, anchor, strokes):
+        """Clip projected native-pixel strokes to this part and material."""
+        if len(anchor) != 3 or not np.isfinite(anchor).all():
+            raise ValueError("Expected a local xyz anchor")
+        self.decals.append({"material": material, "anchor": list(anchor), "strokes": list(strokes)})
 
     def _cap(self, mat, points):
         for i in range(1, len(points) - 1):
@@ -99,11 +106,15 @@ class Scene:
         self.parts = {}
         self.materials = {}
 
-    def material(self, name, color, pattern="plain", emission=0):
+    def material(self, name, color, pattern="plain", emission=0, *, finish=None):
         rgb = list(bytes.fromhex(color.removeprefix("#")))
         if len(rgb) != 3 or not 0 <= emission <= 1:
             raise ValueError(f"Invalid material {name}")
         self.materials[name] = {"rgb": rgb, "pattern": pattern, "emission": emission}
+        if finish is not None:
+            if not isinstance(finish, str) or not finish:
+                raise ValueError("Expected a nonempty finish name")
+            self.materials[name]["finish"] = finish
 
     def part(self, name, origin=(0, 0, 0), group="scene"):
         if not re.fullmatch(r"[a-z][a-z0-9_-]*", name) or name in self.parts:

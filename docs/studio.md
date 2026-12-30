@@ -13,7 +13,7 @@
 ### 1　看空间
 
 ```sh
-python -m pixelscene blender examples/lobby_cart.py examples/lobby.json --review -o build/inn01
+python -m pixelscene blender examples/lobby_cart.py examples/lobby.json -s studio --transport studio --rays 24 --review -o build/inn01
 ```
 
 默认在白模停下。打开 `build/inn01/clay.png`，对照同目录 `scene.blend`、`maps/depth.png`、`maps/normal.png`。先看二楼客房门和栏杆之间还能不能站人，再看楼梯顶端能否接上走廊，检查下层壁炉、前台和推车的轮廓。
@@ -79,7 +79,7 @@ python -m pixelscene compose build/inn01 -o build/inn01-rebuilt.png
 python -m pixelscene project examples/lobby.py -o build/control/geometry.npz
 python -m pixelscene light build/control/geometry.npz examples/lobby.json -o build/control/light.npz
 python -m pixelscene render build/control/geometry.npz build/control/light.npz -s studio -o build/control
-python -m pixelscene blender examples/lobby.py examples/lobby.json --batch -o build/control-bvh
+python -m pixelscene blender examples/lobby.py examples/lobby.json -s studio --transport studio --rays 24 --batch -o build/control-bvh
 ```
 
 ## 从单件建立自己的房间
@@ -90,7 +90,7 @@ python -m pixelscene blender examples/lobby.py examples/lobby.json --batch -o bu
 
 1. Blender 后台从配方建立可编辑的分组网格、材质槽、灯具和正交相机。可选 `refine(bpy, objects, materials)` 处理原生细节。取修改器求值后的网格，按世界坐标投影。白模由 Cycles 渲染，使用辅助面光看结构。
 2. 最终像素保留 PixelScene 原生像素中心采样和等深次序。Blender BVH 在命中点计算四条太阳可见性射线、球面方向中朝外半球的短距环境遮蔽，以及到各灯的有限线段。整景和独立物件分别求光。Cycles 灰模和像素稿的照明模型不同。
-3. `studio` 按表面坐标绘制材料，压缩高光、修正暗部，减轻受光边线。`-s ink`、`-s cluster` 和 `-s light` 也可用。`--samples` 控制白模采样，`--rays` 控制遮蔽候选方向数，`--threads` 控制 Blender CPU 线程。默认分别为 8、24、2。
+3. `studio` 按表面坐标绘制材料，压缩高光、修正暗部，减轻受光边线。`-s ink`、`-s cluster` 和 `-s light` 也可用。`--samples` 控制白模采样，`--rays` 控制遮蔽候选方向数，`--threads` 控制 Blender CPU 线程。当前默认分别为 8、28、2。本页为旧版对照，显式指定 24 个方向与旧采样。新场景按[制作指南](atelier.md)使用 atelier。
 4. `parts/` 保存独立完整件，`layers/` 保存整景可见像素。`manifest.json` 含锚点和遮挡。`maps/owner.png` 和 `material.png` 以 0 表示背景，其余值按 `studio.json` 中部件与色板顺序从 1 起算。深度图仅供目视，原始值在 `geometry.npz`。`light.npz` 可复用于换画法。
 
 ## 改模型、换灯和移除部件
@@ -98,7 +98,7 @@ python -m pixelscene blender examples/lobby.py examples/lobby.json --batch -o bu
 在 Blender 中移动、编辑已生成的网格或加修改器，另存副本。重开只支持本流程生成并保留场景属性的工程，按配方相机、材质标识和灯光 JSON 重新求图。不要依赖手动编辑相机、任意节点材质、外部灯或未转换为网格的物体。部件局部灯按原点平移，不自动旋转偏移。`--omit` 仅作用于本次导出，下次仍需指明。删除或移走遮挡物时要重算接收面的光照。
 
 ```sh
-python -m pixelscene blender build/inn01/scene.blend examples/lobby.json --omit trolley -o build/inn02
+python -m pixelscene blender build/inn01/scene.blend examples/lobby.json -s studio --transport studio --rays 24 --omit trolley -o build/inn02
 python -m pixelscene render build/inn01/geometry.npz build/inn01/light.npz -s cluster -o build/inn-cluster
 ```
 
@@ -108,7 +108,7 @@ python -m pixelscene render build/inn01/geometry.npz build/inn01/light.npz -s cl
 |---|---|
 |![推车挡住前台](studio/hotel.png)|![前台与地砖重新露出](studio/without.png)|
 
-以默认参数对酒店工程执行 `--omit trolley`。本次推车原可见的 2,024 格恢复了 1,316 格地面、708 格柜台。在两图共同可见且朝光余弦大于 0.1 的表面中，另有 569 格直射可见度增加。可用 [compare](../pixelscene/compare.py) 复核。两次审阅均已进入成图阶段后，在仓库根目录执行下列 Python 片段。
+以上述旧版参数对酒店工程执行 `--omit trolley`。本次推车原可见的 2,024 格恢复了 1,316 格地面、708 格柜台。在两图共同可见且朝光余弦大于 0.1 的表面中，另有 569 格直射可见度增加。可用 [compare](../pixelscene/compare.py) 复核。两次审阅均已进入成图阶段后，在仓库根目录执行下列 Python 片段。
 
 ```python
 from pathlib import Path

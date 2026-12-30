@@ -15,6 +15,8 @@ description: 用 PixelScene 从文字设计、建模和修改正交像素场景�
 
 先读[美术知识库](references/art-direction.md)和[Blender 操作与失败案例](../../../docs/studio.md)。室内、楼梯、门窗和家具还要读[可直接调用的模型库](references/interior.md)。按需求重新设计构图，别把示例平面当成所有场景的模板。
 
+先读[研究版制作指南](../../../docs/atelier.md)。新场景用 `--transport atelier -s atelier`，保留三维空间和分别受光的表面。需要转角楼梯、连续扶手、拱券或门牌时，直接调用 `pixelscene.architecture` 与 `pixelscene.joinery`。对比画法须锁住几何和灯光。出现通路被截断、台阶悬空或大块明暗相互抵消时，退回空间或光影阶段。
+
 新建场景或大改空间，默认从 `python -m pixelscene blender 配方.py 灯光.json --review -o build/v01` 开始。定位 Blender 时先查环境变量 `PIXELSCENE_BLENDER` 和 PATH，也可使用 `--executable`。缺失时明确告知，不把其他后端描述成 Blender。用户指定纯 Python 时保留其选择，仍需按下列顺序逐图检查并手记结果。
 
 1. **空间白模**。实际打开 1× 的 `clay.png`。说出入口、前后排、接地和行走方向，核对每段楼梯两端。看不到平台、体块贴平或裁掉主体时，记录 `--reject`，修改几何，换新目录再渲染。空间未通过禁止加纹理掩盖。

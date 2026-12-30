@@ -37,7 +37,13 @@ def main():
     )
     studio.add_argument("--omit", action="append", default=[], metavar="PART")
     studio.add_argument("--samples", type=int, default=8, help="Cycles samples for clay")
-    studio.add_argument("--rays", type=int, default=24, help="Ambient occlusion directions")
+    studio.add_argument("--rays", type=int, default=28, help="Ambient occlusion directions")
+    studio.add_argument(
+        "--transport",
+        choices=("atelier", "studio"),
+        default="atelier",
+        help="Surface-aware light transport or the earlier studio sampler",
+    )
     studio.add_argument("--threads", type=int, default=2)
     mode = studio.add_mutually_exclusive_group()
     mode.add_argument("--clay-only", action="store_true")
@@ -45,7 +51,7 @@ def main():
     mode.add_argument(
         "--batch", action="store_true", help="Unreviewed export for repeats of approved recipes"
     )
-    studio.add_argument("-s", "--style", choices=ALL_STYLES, default="studio")
+    studio.add_argument("-s", "--style", choices=ALL_STYLES, default="atelier")
     review = commands.add_parser("review", help="Record a visual observation and advance one stage")
     review.add_argument("out", type=Path)
     review.add_argument("--stage", required=True, choices=("space", "light", "finish"))

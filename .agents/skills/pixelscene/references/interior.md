@@ -1,5 +1,7 @@
 # 室内模型库
 
+复杂空间先读[弧梯、扶手与构件定位](../../../../docs/atelier.md)，再选用[结构件](../../../../pixelscene/architecture.py)和[室内细部](../../../../pixelscene/joinery.py)。下方基础件仍可搭配使用。
+
 [实现](../../../../pixelscene/interior.py) · [完整布局](../../../../examples/lobby.py) · [原生 Blender 推车](../../../../examples/lobby_cart.py) · [灯光预设](../../../../examples/lobby.json)
 
 每个函数接受一个 `Part` 并向其中添加三角面。每个需单独移动或导出的物件单独调用 `s.part`，使用唯一的英文小写 id。坐标取模型局部空间，X 向右，Y 远离镜头，Z 朝上。若自有色板覆盖同名材料，放在 `kit.palette(s)` 之后。建模单位和投影后的像素不等长。

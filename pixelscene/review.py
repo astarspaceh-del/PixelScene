@@ -43,6 +43,7 @@ def begin(out, style, threads):
     info = json.loads((out / "studio.json").read_text("utf8"))
     write(out / "rig.json", info["rig"])
     state = {"style": style, "threads": threads, "rays": info["rays"], "files": {}, "history": []}
+    state["transport"] = info["transport"]
     checkpoint(out, state, "space")
 
 
@@ -65,6 +66,8 @@ def advance(args):
         raise ValueError("Describe a concrete observation from the native image")
     if info["rays"] != state["rays"]:
         raise ValueError("Ray count changed. Start a new version.")
+    if info.get("transport", "studio") != state.get("transport", "studio"):
+        raise ValueError("Light transport changed. Start a new version.")
     for name, expected in state["files"].items():
         if digest(out / name) != expected:
             raise ValueError(f"{name} changed. Start a new version.")

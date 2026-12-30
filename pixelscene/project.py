@@ -79,6 +79,11 @@ def project(scene, path, omit=()):
         materials.extend(palette[m] for m in p.materials)
         target = np.rint((basis @ p.origin + offset)[:2]).astype(int).tolist()
         parts.append({"id": name, "origin": p.origin, "group": p.group, "target": target})
+        if p.decals:
+            for decal in p.decals:
+                if decal["material"] not in palette:
+                    raise ValueError(f"Missing decal material on {name}")
+            parts[-1]["decals"] = p.decals
     if not parts:
         raise ValueError("No parts left to project")
     tri = np.asarray(triangles)

@@ -10,6 +10,10 @@
 
 ## 用 Blender 做室内场景
 
+新场景默认使用 `atelier`。先搭体块、平台和前后关系，再检查投影与局部灯，最后按材质完成像素绘制。支持弧梯、连续扶手、拱券、护墙板、门牌与种植盆。见[制作与复用指南](docs/atelier.md)。
+
+下图保留早期 `studio` 画法，复跑旧效果请加 `-s studio --transport studio --rays 24`。
+
 ![酒店大厅，480 × 320 原尺寸](docs/studio/hotel.png)
 
 用 [11 种室内模块](.agents/skills/pixelscene/references/interior.md)布置酒店，加入 Blender 原生行李车和倒角，再检查楼梯、平台和灯光。新场景默认分三步看图。先看空间白模，再看整景光影，最后看材质与像素成图。任何一轮都能退回修改。

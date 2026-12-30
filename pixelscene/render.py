@@ -12,7 +12,7 @@ from .light import digest
 from .project import read, surface, views
 
 STYLES = ("ink", "cluster", "light")
-ALL_STYLES = (*STYLES, "studio")
+ALL_STYLES = (*STYLES, "studio", "atelier", "atelier-ink", "atelier-cluster", "atelier-light")
 
 
 def noise(x, y):
@@ -85,6 +85,10 @@ def linework(geo, prefix, scale):
 
 
 def paint(geo, meta, lighting, style, prefix, rect):
+    if style.startswith("atelier"):
+        from .atelier.finish import paint as atelier_paint
+
+        return atelier_paint(geo, meta, lighting, prefix, rect, style)
     pixels, world, n = surface(geo, meta["camera"], prefix, rect)
     face = geo[prefix + "face"]
     indices = face[pixels]

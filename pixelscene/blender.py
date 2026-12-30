@@ -74,6 +74,7 @@ def run(args):
         str(args.samples),
         str(args.rays),
         str(int(not args.batch)),
+        args.transport,
         *args.omit,
     ]
     start = time.perf_counter()

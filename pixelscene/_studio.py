@@ -71,6 +71,8 @@ def build(recipe):
         groups[part.group].objects.link(ob)
         ob.location = part.origin
         ob["part_id"], ob["group"], ob["order"] = key, part.group, order
+        if part.decals:
+            ob["decals"] = json.dumps(part.decals)
         objects[key] = ob
     bpy.context.view_layer.update()
     if "refine" in module:
@@ -94,6 +96,9 @@ def extract(sc, omit):
         ev = obj.evaluated_get(graph)
         matrix = ev.matrix_world.copy()
         part = result.part(key, matrix.translation, obj.get("group", "scene"))
+        for decal in json.loads(obj.get("decals", "[]")):
+            decal["anchor"] = list(matrix.to_3x3() @ Vector(decal["anchor"]))
+            part.decals.append(decal)
         mesh = ev.to_mesh()
         try:
             mesh.calc_loop_triangles()
@@ -173,7 +178,22 @@ def setup(sc, model, rig, omit, samples):
     bpy.context.view_layer.material_override = clay
 
 
-def tracer(count):
+def tracer(count, transport="studio"):
+    if transport == "atelier":
+        from pixelscene.atelier.transport import integrator
+
+        def registered(tri, world, normal, sun, lamps):
+            tree = BVHTree.FromPolygons(
+                tri.reshape(-1, 3), np.arange(tri.size // 3).reshape(-1, 3), all_triangles=True
+            )
+            sources = [(Vector(p), r, k) for p, r, k in lamps]
+            sample = integrator(tree.ray_cast, Vector(sun), sources, count)
+            energy = np.empty((3, len(world)))
+            for i, (p, n) in enumerate(zip(world, normal)):
+                energy[:, i] = sample(Vector(p), Vector(n))
+            return energy
+
+        return registered
     # Fixed spherical spiral. Integrate the hemisphere facing each receiver.
     directions = []
     for k in range(count):
@@ -227,10 +247,12 @@ def main():
             out / "geometry.npz",
             out / "rig.json",
             out / "light.npz",
-            trace=tracer(settings["rays"]),
+            trace=tracer(settings["rays"], settings.get("transport", "studio")),
         )
         return
-    recipe, preset, dest, samples, rays, clay, *omit = sys.argv[sys.argv.index("--") + 1 :]
+    recipe, preset, dest, samples, rays, clay, transport, *omit = sys.argv[
+        sys.argv.index("--") + 1 :
+    ]
     out = Path(dest)
     start = time.perf_counter()
     sc = build(Path(recipe))
@@ -250,11 +272,14 @@ def main():
     bpy.ops.render.render(write_still=True)
     done = time.perf_counter()
     if not int(clay):
-        illuminate(out / "geometry.npz", preset, out / "light.npz", trace=tracer(int(rays)))
+        illuminate(
+            out / "geometry.npz", preset, out / "light.npz", trace=tracer(int(rays), transport)
+        )
     stats = {
         "blender": bpy.app.version_string,
         "samples": int(samples),
         "rays": int(rays),
+        "transport": transport,
         "backend": "Cycles clay / Blender BVH / PixelScene raster",
         "camera": model.camera,
         "palette": model.materials,
