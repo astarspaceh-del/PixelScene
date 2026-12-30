@@ -8,6 +8,20 @@
 
 ![海港邮局，同一机位下的日光和黄昏](docs/pair.png)
 
+## 用 Blender 做室内场景
+
+![酒店大厅，480 × 320 原尺寸](docs/studio/hotel.png)
+
+用 [11 种室内模块](.agents/skills/pixelscene/references/interior.md)布置酒店，加入 Blender 原生行李车和倒角，再检查楼梯、平台和灯光。新场景默认分三步看图。先看空间白模，再看整景光影，最后看材质与像素成图。任何一轮都能退回修改。
+
+安装下方 Python 依赖，将 Blender 加入 PATH 或设置 `PIXELSCENE_BLENDER` 为可执行文件路径。在仓库根运行以下命令。
+
+```sh
+python -m pixelscene blender examples/lobby_cart.py examples/lobby.json -o build/inn01
+```
+
+首轮停在 `build/inn01/clay.png`。打开白模，再按[逐步出图指南](docs/studio.md)继续。指南含失败稿、两种后端的同场对比、可编辑工程和拆件说明。使用 Codex 时请读取[项目 Skill](.agents/skills/pixelscene/SKILL.md)和[美术知识库](.agents/skills/pixelscene/references/art-direction.md)。
+
 ## 车影不在邮车那一层
 
 车影落在路面和台阶上。只隐藏邮车图层（中），车影还在，棋盘格标出透明缺口。
@@ -18,7 +32,9 @@
 
 [光照变化图](docs/light-gain.png)只比较移车前后都看得见的路面和台阶。橙色标出直射光增加的 647 个像素。
 
-## 运行
+## 运行轻量示例
+
+海港邮局只需要 Python 依赖，可以在没有 Blender 的环境中运行。
 
 ```sh
 python -m pip install -r requirements.txt

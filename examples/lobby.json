@@ -1,0 +1,12 @@
+{
+  "sun": [-0.79, -0.43, 1.1],
+  "ambient": [0.38, 0.41, 0.54],
+  "direct": [0.81, 0.71, 0.59],
+  "warm": [1.0, 0.53, 0.21],
+  "lamps": [
+    {"part":"fire", "offset":[0,-38,24], "radius":100, "power":2.0},
+    {"part":"pendant", "offset":[0,0,-62], "radius":177, "power":2.8},
+    {"part":"desk", "offset":[-25,-7,56], "radius":91, "power":2.2},
+    {"part":"keys", "offset":[5,-28,74], "radius":53, "power":1.05}
+  ]
+}

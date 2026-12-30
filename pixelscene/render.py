@@ -12,6 +12,7 @@ from .light import digest
 from .project import read, surface, views
 
 STYLES = ("ink", "cluster", "light")
+ALL_STYLES = (*STYLES, "studio")
 
 
 def noise(x, y):
@@ -109,11 +110,22 @@ def paint(geo, meta, lighting, style, prefix, rect):
         key = (lighting[prefix + "cosine"] * lighting[prefix + "visibility"])[pixels][:, None]
         energy = energy * [0.88, 0.97, 1.13] + key * [0.24, 0.06, -0.18]
         edges *= 0.52
+    elif style == "studio":
+        # Retain material colours in indirect light. Protect the few bright
+        # highlights from clipping when an emitter meets direct sunlight.
+        key = (lighting[prefix + "cosine"] * lighting[prefix + "visibility"])[pixels][:, None]
+        ao = lighting[prefix + "ao"][pixels][:, None]
+        energy = energy * [0.94, 0.98, 1.04] + key * [0.12, 0.045, -0.06]
+        energy *= 0.72 + 0.28 * ao
+        edges *= np.where(key > 0.45, 0.75, 1.02)
     elif style == "ink":
         edges = np.minimum(0.95, edges * 1.12)
     else:
         raise ValueError(f"Unknown style: {style}")
     color = albedo * (emission + (1 - emission) * energy)
+    if style == "studio":
+        excess = np.maximum(color - 205, 0)
+        color = np.minimum(color, 205) + 50 * (1 - np.exp(-excess / 50))
     edge = edges * (1 - 0.5 * emission)
     color = color * (1 - edge) + edge * [28, 19, 39]
     if style == "cluster":

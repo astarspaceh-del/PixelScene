@@ -8,7 +8,7 @@ from PIL import Image
 
 from .light import digest, illuminate
 from .project import project, read
-from .render import STYLES, provenance, render
+from .render import ALL_STYLES, provenance, render
 
 
 class Snapshot:
@@ -26,7 +26,7 @@ class Snapshot:
         style = self.info.get("style")
         with Image.open(folder / "frame.png") as image:
             self.frame = np.array(image)
-        if style not in STYLES:
+        if style not in ALL_STYLES:
             raise ValueError("Missing render metadata. Render both scenes again.")
         if (
             digest(geometry) != str(self.light["geometry"])

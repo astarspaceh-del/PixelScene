@@ -8,7 +8,7 @@ from pathlib import Path
 from .layers import compose
 from .light import illuminate
 from .project import project, read
-from .render import STYLES, render, save_maps
+from .render import ALL_STYLES, render, save_maps
 
 
 def main():
@@ -26,7 +26,32 @@ def main():
     draw = commands.add_parser("render", help="Paint a matched projection and light file")
     draw.add_argument("geometry", type=Path)
     draw.add_argument("lighting", type=Path)
-    draw.add_argument("-s", "--style", choices=STYLES, default="ink")
+    draw.add_argument("-s", "--style", choices=ALL_STYLES, default="ink")
+    studio = commands.add_parser(
+        "blender", help="Build a Blender project, Cycles clay and BVH-lit pixel layers"
+    )
+    studio.add_argument("recipe", type=Path, help="Trusted Python recipe or PixelScene .blend")
+    studio.add_argument("preset", type=Path)
+    studio.add_argument(
+        "--executable", help="Blender executable, defaults to PIXELSCENE_BLENDER or PATH"
+    )
+    studio.add_argument("--omit", action="append", default=[], metavar="PART")
+    studio.add_argument("--samples", type=int, default=8, help="Cycles samples for clay")
+    studio.add_argument("--rays", type=int, default=24, help="Ambient occlusion directions")
+    studio.add_argument("--threads", type=int, default=2)
+    mode = studio.add_mutually_exclusive_group()
+    mode.add_argument("--clay-only", action="store_true")
+    mode.add_argument("--review", action="store_true", help="Pause for visual review (default)")
+    mode.add_argument(
+        "--batch", action="store_true", help="Unreviewed export for repeats of approved recipes"
+    )
+    studio.add_argument("-s", "--style", choices=ALL_STYLES, default="studio")
+    review = commands.add_parser("review", help="Record a visual observation and advance one stage")
+    review.add_argument("out", type=Path)
+    review.add_argument("--stage", required=True, choices=("space", "light", "finish"))
+    review.add_argument("--note", required=True)
+    review.add_argument("--reject", action="store_true")
+    review.add_argument("--executable")
     compare = commands.add_parser(
         "compare", help="Measure part removal, transparency and cast shadows"
     )
@@ -43,10 +68,10 @@ def main():
     compare.add_argument(
         "--min-cosine", type=float, default=0.1, help="Count only cosine > threshold (default 0.1)"
     )
-    compare.add_argument("-s", "--style", choices=STYLES, default="ink")
+    compare.add_argument("-s", "--style", choices=ALL_STYLES, default="ink")
     stack = commands.add_parser("compose", help="Stack saved visible PNGs using their manifest")
     stack.add_argument("folder", type=Path)
-    for cmd in (geo, light, draw, stack, compare):
+    for cmd in (geo, light, draw, stack, compare, studio):
         cmd.add_argument("-o", "--out", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -54,6 +79,14 @@ def main():
             from examples.demo import run
 
             run(args.out)
+        elif args.command == "review":
+            from .review import advance
+
+            advance(args)
+        elif args.command == "blender":
+            from .blender import run
+
+            run(args)
         elif args.command == "project":
             recipe = runpy.run_path(str(args.recipe))
             project(recipe["build"](), args.out, args.omit)

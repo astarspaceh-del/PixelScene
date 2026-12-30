@@ -1,6 +1,6 @@
 ---
 name: pixelscene
-description: 用 PixelScene 从文字设计或修改正交像素场景，搭建可移动三维部件，独立换光、换像素风格，并导出游戏用透明完整件、可见图层与锚点。适用于这个仓库里的静态场景、道具和遮挡验证。
+description: 用 PixelScene 从文字设计、建模和修改正交像素场景。新场景默认使用 Blender 后台建模、Cycles 白模、整景光照、逐阶段看图修正和分层导出。适合像素建筑、室内、街道、道具、换光和遮挡验证。
 ---
 
 # PixelScene
@@ -11,12 +11,25 @@ description: 用 PixelScene 从文字设计或修改正交像素场景，搭建�
 
 在含 `pixelscene/` 和 `examples/` 的仓库根目录执行。先读 [场景接口和重算规则](../../../docs/authoring.md)。使用项目解释器，Windows 可直接以 `.venv\Scripts\python.exe` 替代 `python`。只执行已信任的 Python 配方。
 
+## 新场景的必经流程
+
+先读[美术知识库](references/art-direction.md)和[Blender 操作与失败案例](../../../docs/studio.md)。室内、楼梯、门窗和家具还要读[可直接调用的模型库](references/interior.md)。按需求重新设计构图，别把示例平面当成所有场景的模板。
+
+新建场景或大改空间，默认从 `python -m pixelscene blender 配方.py 灯光.json --review -o build/v01` 开始。定位 Blender 时先查环境变量 `PIXELSCENE_BLENDER` 和 PATH，也可使用 `--executable`。缺失时明确告知，不把其他后端描述成 Blender。用户指定纯 Python 时保留其选择，仍需按下列顺序逐图检查并手记结果。
+
+1. **空间白模**。实际打开 1× 的 `clay.png`。说出入口、前后排、接地和行走方向，核对每段楼梯两端。看不到平台、体块贴平或裁掉主体时，记录 `--reject`，修改几何，换新目录再渲染。空间未通过禁止加纹理掩盖。
+2. **整景光影**。空间通过才执行 `python -m pixelscene review build/v01 --stage space --note "本次实际观察"`。打开 `lighting.png`、`maps/local.png` 和 `maps/ao.png`。沿一条投影跨过至少一个接收面，指出焦点、留白和不该发亮的区域。若失败，在 light 阶段退回。换光后复看白模。
+3. **材质精修**。光影通过，用同一命令改为 `--stage light` 并记录这次看到的具体变化。检查 `frame.png`、`maps/gray.png`、`maps/five.png` 和 `detail10.png`。中心放大没覆盖重点时再裁局部。优先保住体积、接触影和细件识别。失败时回到相应设计步骤，保存旧图并复跑。
+4. **成图自查**。按相同位置看前后图后才记录 `--stage finish`。交付 `review.json` 和每次返工的依据、对照图与工程。自查不能替代用户验收。
+
+每次记录必须写具体位置、看到的现象、取舍。不要照抄示例备注、预写结论或把连续命令串成无人看图的一键验收。看不了图片时明确标为待复核，保留当前阶段。仅在用户要求批量复跑已有方案时使用 `--batch`，产物标为未审。不要擅自把批量导出当作新场景的验收。
+
 ## 从需求到场景
 
 - 提取视窗尺寸、视线焦点、脚位、前后遮挡、可替换件与时段。缺少规格时选一个能看清主体和地面的整数画幅，记录选择。先确定主体与通行空间，再做窗格、瓦缝和小装饰。
 - 新建返回 `Scene` 的 `build()`，用短而稳定的部件 id。让可拆件围绕自身落脚点建模。把随物移动的灯放在该件的局部坐标中。组名用于筛选，移动组合要同步成员。定制图案、字形和摆放留在配方。
 - 优先复用 [示例](../../../examples/harbor.py) 的建模方法。用户只要改灯或改风格时，检查已有中间文件，按需重跑下游步骤。为对照选不同输出目录。
-- 用 `python -m pixelscene project`、`light`、`render` 走同一条命令链。用 `compose` 回读固定机位的可见层。清单中 `target - anchor` 给出完整件左上角。检查 `manifest.json` 的 `render` 字段核对相机、画法和几何、光照、预设、画面的摘要。
+- 用户指定轻量流程时用 `project`、`light`、`render`。两条路线都用 `compose` 回读可见层。清单中 `target - anchor` 给出完整件左上角。检查 `manifest.json` 的 `render` 字段核对相机、画法和几何、光照、预设、画面的摘要。
 
 ## 拆件与复核
 

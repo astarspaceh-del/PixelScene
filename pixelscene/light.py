@@ -89,18 +89,14 @@ def contact(shape, pixels, world, normal, scale):
     return 1 - np.clip(occlusion / 10, 0, 0.68)
 
 
-def illuminate(geometry, preset, path):
-    if Path(path).resolve() in (Path(geometry).resolve(), Path(preset).resolve()):
-        raise ValueError("Choose a separate file for lighting")
-    geo = read(geometry)
-    meta = json.loads(str(geo["meta"]))
+def load_rig(meta, preset):
     rig = json.loads(Path(preset).read_text(encoding="utf-8-sig"))
+    origins = {p["id"]: np.asarray(p["origin"]) for p in meta["parts"]}
     for key in ("sun", "ambient", "direct", "warm"):
         data = np.asarray(rig[key], dtype=float)
         if data.shape != (3,) or not np.isfinite(data).all() or (key != "sun" and (data < 0).any()):
             raise ValueError(f"Invalid light vector: {key}")
-    sun = unit(rig["sun"])
-    origins = {p["id"]: np.asarray(p["origin"]) for p in meta["parts"]}
+    unit(rig["sun"])
     for lamp in rig.get("lamps", []):
         if (
             np.shape(lamp["offset"]) != (3,)
@@ -112,6 +108,17 @@ def illuminate(geometry, preset, path):
             raise ValueError("Expected a finite xyz offset, positive radius and nonnegative power")
         if lamp["part"] not in origins and lamp["part"] not in meta["omitted"]:
             raise ValueError(f"Unknown lamp owner: {lamp['part']}")
+    return rig, origins
+
+
+def illuminate(geometry, preset, path, *, trace=None):
+    """Trace visibility, AO and lamps with the selected backend, then share the light mix."""
+    if Path(path).resolve() in (Path(geometry).resolve(), Path(preset).resolve()):
+        raise ValueError("Choose a separate file for lighting")
+    geo = read(geometry)
+    meta = json.loads(str(geo["meta"]))
+    rig, origins = load_rig(meta, preset)
+    sun = unit(rig["sun"])
     out = {"geometry": digest(geometry), "rig": json.dumps(rig)}
     for prefix, index, rect in views(geo, meta):
         tri = geo["tri"] if index is None else geo["tri"][geo["owner"] == index]
@@ -123,9 +130,12 @@ def illuminate(geometry, preset, path):
             if l["part"] in origins and (index is None or prefix == l["part"] + "_")
         ]
         cosine = np.maximum(0, normal @ sun)
-        visible = sunlight(tri, world, normal, sun)
-        ao = contact(shape, pixels, world, normal, meta["camera"]["scale"])
-        warm = local_lights(tri, world, normal, lamps)
+        if trace is None:
+            visible = sunlight(tri, world, normal, sun)
+            ao = contact(shape, pixels, world, normal, meta["camera"]["scale"])
+            warm = local_lights(tri, world, normal, lamps)
+        else:
+            visible, ao, warm = trace(tri, world, normal, sun, lamps)
         ambient = ao[:, None] * rig["ambient"]
         direct = (visible * cosine)[:, None] * rig["direct"]
         energy = ambient + direct + warm[:, None] * rig["warm"]
